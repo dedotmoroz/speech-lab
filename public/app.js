@@ -1,6 +1,7 @@
 const $ = (selector) => document.querySelector(selector);
 const form = $("#speech-form");
 const note = $("#note");
+const isStaticDemo = window.location.hostname.endsWith("github.io");
 const durationButtons = [...document.querySelectorAll("[data-duration]")];
 const customDurationButton = $("#custom-duration-button");
 const customDurationRow = $("#custom-duration-row");
@@ -149,6 +150,7 @@ function showToast(message) {
 }
 
 async function requestSpeech(input) {
+  if (isStaticDemo) return { mode: "demo", speech: buildDemoSpeech(input) };
   const response = await fetch("/api/generate", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -160,6 +162,11 @@ async function requestSpeech(input) {
 }
 
 async function checkMode() {
+  if (isStaticDemo) {
+    $("#mode-pill").classList.add("demo");
+    $("#mode-pill b").textContent = "Pages · демо-режим";
+    return;
+  }
   try {
     const response = await fetch("/api/status");
     const status = await response.json();
