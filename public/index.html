@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#131515" />
+    <title>Речь — из заметки в выступление</title>
+    <meta name="description" content="Лаборатория выступлений: аудитория, цель и регламент превращают заметку в сценарий." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;family=Prata&amp;display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Речь — на главную">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Речь</span>
+      </a>
+      <div class="mode-pill" id="mode-pill"><span></span><b>Проверяем режим</b></div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="eyebrow">Лаборатория выступлений</p>
+        <h1>Не пересказывайте заметку.<br /><em>Добейтесь результата.</em></h1>
+        <p class="hero-copy">Один исходник — разные выступления. Настройте аудиторию, цель и время, а мы соберём сценарий, который можно сразу репетировать.</p>
+      </section>
+
+      <section class="workspace" aria-label="Конструктор выступления">
+        <form class="source-panel" id="speech-form">
+          <div class="panel-heading">
+            <div>
+              <p class="step-label">Исходный материал</p>
+              <h2>О чём вы хотите рассказать?</h2>
+            </div>
+            <button class="text-button" type="button" id="example-button">Вставить пример</button>
+          </div>
+
+          <label class="note-field">
+            <span class="sr-only">Текст заметки</span>
+            <textarea id="note" name="note" maxlength="12000" placeholder="Вставьте заметку, автопротокол встречи или черновик идеи…" required></textarea>
+            <span class="char-count"><b id="char-count">0</b> / 12 000</span>
+          </label>
+
+          <div class="settings-grid">
+            <label>
+              <span>Кто будет слушать</span>
+              <select id="audience" name="audience">
+                <option>Жюри хакатона</option>
+                <option>Руководители</option>
+                <option>Команда разработки</option>
+                <option>Клиенты</option>
+                <option>Новые сотрудники</option>
+                <option>Жена</option>
+                <option value="custom">Свой вариант…</option>
+              </select>
+              <input class="custom-field hidden" id="custom-audience" type="text" maxlength="80" placeholder="Например, родители учеников" disabled />
+            </label>
+            <label>
+              <span>Чего хотим добиться</span>
+              <select id="goal" name="goal">
+                <option>Убедить поддержать идею</option>
+                <option>Получить решение</option>
+                <option>Объяснить сложную тему</option>
+                <option>Вдохновить на изменения</option>
+                <option>Подвести итоги</option>
+              </select>
+            </label>
+          </div>
+
+          <fieldset class="duration-control">
+            <legend>Регламент</legend>
+            <div class="segments" id="duration-segments">
+              <button type="button" data-duration="1.5">90 сек</button>
+              <button type="button" data-duration="3" class="active">3 минуты</button>
+              <button type="button" data-duration="5">5 минут</button>
+              <button type="button" data-duration="7">7 минут</button>
+              <button type="button" id="custom-duration-button" aria-expanded="false" aria-controls="custom-duration-row">Своё время</button>
+            </div>
+            <div class="custom-duration-row hidden" id="custom-duration-row">
+              <label for="custom-duration">Сколько минут</label>
+              <input id="custom-duration" type="number" min="0.5" max="60" step="0.5" value="2.5" disabled />
+              <span>мин</span>
+            </div>
+          </fieldset>
+
+          <fieldset class="tone-control">
+            <legend>Подача</legend>
+            <div class="tone-options">
+              <label><input type="radio" name="tone" value="Уверенно и по делу" checked /><span>Уверенно</span></label>
+              <label><input type="radio" name="tone" value="Энергично и смело" /><span>Энергично</span></label>
+              <label><input type="radio" name="tone" value="Спокойно и экспертно" /><span>Экспертно</span></label>
+            </div>
+          </fieldset>
+
+          <button class="primary-button" type="submit" id="generate-button">
+            <span>Собрать выступление</span>
+            <span class="button-icon" aria-hidden="true">✦</span>
+          </button>
+        </form>
+
+        <aside class="preview-panel" id="preview-panel" aria-live="polite">
+          <div class="empty-state" id="empty-state">
+            <div class="empty-visual" aria-hidden="true">
+              <span class="pulse-line line-one"></span>
+              <span class="pulse-line line-two"></span>
+              <span class="pulse-line line-three"></span>
+              <span class="play-dot">▶</span>
+            </div>
+            <p class="step-label">Будущий сценарий</p>
+            <h2>Здесь появится ваше выступление</h2>
+            <p>С временными блоками, ключевыми фразами и подсказками для спикера.</p>
+          </div>
+
+          <div class="loading-state hidden" id="loading-state">
+            <div class="loader-orbit"><span></span></div>
+            <h2>Выстраиваем драматургию</h2>
+            <p id="loading-copy">Ищем главный конфликт и сильный финал…</p>
+          </div>
+
+          <div class="result hidden" id="result">
+            <div class="result-topline">
+              <div class="result-mode" id="result-mode">Демо-сценарий</div>
+              <button class="icon-button" id="copy-button" type="button" aria-label="Скопировать сценарий" title="Скопировать сценарий">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="11" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg>
+              </button>
+            </div>
+            <h2 id="result-title"></h2>
+            <p class="thesis" id="result-thesis"></p>
+            <div class="result-stats">
+              <span><b id="result-time"></b> расчётное время</span>
+              <span><b id="result-words"></b> слов</span>
+            </div>
+            <div class="warning-box hidden" id="warning-box">
+              <span aria-hidden="true">!</span>
+              <p id="warning-text"></p>
+            </div>
+            <div class="timeline" id="timeline"></div>
+            <div class="result-actions">
+              <button class="secondary-button" type="button" id="shorten-button">Сжать до 90 секунд</button>
+              <button class="ghost-button" type="button" id="restart-button">Изменить настройки</button>
+            </div>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <footer>
+      <span>Экспериментальный прототип</span>
+      <span>Заметка → драматургия → выступление</span>
+    </footer>
+
+    <div class="toast" id="toast" role="status"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
