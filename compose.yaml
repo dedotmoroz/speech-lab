@@ -6,6 +6,8 @@ services:
     restart: unless-stopped
     env_file:
       - ${SPEECH_LAB_ENV_FILE:-/etc/speech-lab/speech-lab.env}
+    environment:
+      HOST: 0.0.0.0
     expose:
       - "4173"
     healthcheck:

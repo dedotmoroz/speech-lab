@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("./public/", import.meta.url));
 const port = Number(process.env.PORT || 4173);
+const host = process.env.HOST || "127.0.0.1";
 const defaultModel = "gpt-6.2-sol";
 
 function parseEnv(source) {
@@ -302,7 +303,7 @@ const server = http.createServer(async (req, res) => {
   json(res, 405, { error: "Метод не поддерживается" });
 });
 
-server.listen(port, "127.0.0.1", () => {
-  console.log(`Речь доступна на http://localhost:${port}`);
+server.listen(port, host, () => {
+  console.log(`Речь доступна на http://${host}:${port}`);
   console.log(apiKey ? `Режим модели: ${model} (${modelConfigSource === "environment" ? "окружение" : "локальный конфиг"})` : "Демо-режим: OPENAI_API_KEY не задан");
 });
