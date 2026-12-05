@@ -16,14 +16,16 @@ function parseEnv(source) {
   }));
 }
 
-async function loadModelConfig() {
-  let localEnv = {};
+async function loadLocalEnv() {
   try {
-    localEnv = parseEnv(await readFile(join(process.cwd(), ".env"), "utf8"));
+    return parseEnv(await readFile(join(process.cwd(), ".env"), "utf8"));
   } catch (error) {
     if (error.code !== "ENOENT") console.warn(`Не удалось прочитать локальный .env: ${error.message}`);
+    return {};
   }
+}
 
+async function loadModelConfig(localEnv) {
   const selectedModel = process.env.OPENAI_MODEL || localEnv.OPENAI_MODEL || defaultModel;
   if (process.env.OPENAI_API_KEY) {
     return { apiKey: process.env.OPENAI_API_KEY, model: selectedModel, source: "environment" };
@@ -51,7 +53,21 @@ async function loadModelConfig() {
   return { apiKey: null, model: selectedModel, source: null };
 }
 
-const { apiKey, model, source: modelConfigSource } = await loadModelConfig();
+const localEnv = await loadLocalEnv();
+const { apiKey, model, source: modelConfigSource } = await loadModelConfig(localEnv);
+const allowedOrigins = new Set(
+  (process.env.ALLOWED_ORIGINS || localEnv.ALLOWED_ORIGINS || "https://dedotmoroz.github.io")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean)
+);
+const rateLimitWindowMs = Number(process.env.RATE_LIMIT_WINDOW_MS || localEnv.RATE_LIMIT_WINDOW_MS || 60_000);
+const rateLimitMax = Number(process.env.RATE_LIMIT_MAX || localEnv.RATE_LIMIT_MAX || 10);
+const maxConcurrentGenerations = Number(
+  process.env.MAX_CONCURRENT_GENERATIONS || localEnv.MAX_CONCURRENT_GENERATIONS || 2
+);
+const requestBuckets = new Map();
+let activeGenerations = 0;
 
 const mime = {
   ".html": "text/html; charset=utf-8",
@@ -64,6 +80,35 @@ const mime = {
 function json(res, status, payload) {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8" });
   res.end(JSON.stringify(payload));
+}
+
+function applyCors(req, res) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  if (!allowedOrigins.has(origin)) return false;
+  res.setHeader("access-control-allow-origin", origin);
+  res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
+  res.setHeader("access-control-allow-headers", "content-type");
+  res.setHeader("access-control-max-age", "86400");
+  res.setHeader("vary", "Origin");
+  return true;
+}
+
+function clientAddress(req) {
+  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  return forwarded || req.socket.remoteAddress || "unknown";
+}
+
+function isRateLimited(req) {
+  const now = Date.now();
+  const key = clientAddress(req);
+  const bucket = requestBuckets.get(key);
+  if (!bucket || now - bucket.startedAt >= rateLimitWindowMs) {
+    requestBuckets.set(key, { startedAt: now, count: 1 });
+    return false;
+  }
+  bucket.count += 1;
+  return bucket.count > rateLimitMax;
 }
 
 async function readBody(req) {
@@ -213,17 +258,41 @@ async function serveStatic(req, res) {
 }
 
 const server = http.createServer(async (req, res) => {
-  if (req.method === "GET" && req.url === "/api/status") {
+  const pathname = new URL(req.url, `http://${req.headers.host || "localhost"}`).pathname;
+
+  if (pathname.startsWith("/api/") && !applyCors(req, res)) {
+    return json(res, 403, { error: "Источник запроса не разрешён" });
+  }
+
+  if (req.method === "OPTIONS" && pathname.startsWith("/api/")) {
+    res.writeHead(204);
+    return res.end();
+  }
+
+  if (req.method === "GET" && pathname === "/api/status") {
     return json(res, 200, { mode: apiKey ? "model" : "demo", model: apiKey ? model : null });
   }
 
-  if (req.method === "POST" && req.url === "/api/generate") {
+  if (req.method === "POST" && pathname === "/api/generate") {
     try {
+      if (isRateLimited(req)) return json(res, 429, { error: "Слишком много запросов. Попробуйте через минуту" });
+      if (activeGenerations >= maxConcurrentGenerations) {
+        return json(res, 503, { error: "Сервис занят. Повторите запрос через несколько секунд" });
+      }
       const input = await readBody(req);
       if (!input.note?.trim()) return json(res, 400, { error: "Добавьте исходную заметку" });
+      if (input.note.length > 12_000) return json(res, 400, { error: "Заметка длиннее 12 000 символов" });
+      if (!Number.isFinite(Number(input.duration)) || Number(input.duration) < 0.5 || Number(input.duration) > 30) {
+        return json(res, 400, { error: "Регламент должен быть от 30 секунд до 30 минут" });
+      }
       if (!apiKey) return json(res, 200, { mode: "demo" });
-      const speech = await generateWithOpenAI(input);
-      return json(res, 200, { mode: "model", speech });
+      activeGenerations += 1;
+      try {
+        const speech = await generateWithOpenAI(input);
+        return json(res, 200, { mode: "model", speech });
+      } finally {
+        activeGenerations -= 1;
+      }
     } catch (error) {
       return json(res, 500, { error: error.message || "Не удалось собрать выступление" });
     }

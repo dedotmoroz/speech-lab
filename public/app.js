@@ -2,6 +2,7 @@ const $ = (selector) => document.querySelector(selector);
 const form = $("#speech-form");
 const note = $("#note");
 const isStaticDemo = window.location.hostname.endsWith("github.io");
+const apiBaseUrl = isStaticDemo ? "https://gate.godearth.org:8444" : "";
 const durationButtons = [...document.querySelectorAll("[data-duration]")];
 const customDurationButton = $("#custom-duration-button");
 const customDurationRow = $("#custom-duration-row");
@@ -150,8 +151,7 @@ function showToast(message) {
 }
 
 async function requestSpeech(input) {
-  if (isStaticDemo) return { mode: "demo", speech: buildDemoSpeech(input) };
-  const response = await fetch("/api/generate", {
+  const response = await fetch(`${apiBaseUrl}/api/generate`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(input)
@@ -162,18 +162,14 @@ async function requestSpeech(input) {
 }
 
 async function checkMode() {
-  if (isStaticDemo) {
-    $("#mode-pill").classList.add("demo");
-    $("#mode-pill b").textContent = "Pages · демо-режим";
-    return;
-  }
   try {
-    const response = await fetch("/api/status");
+    const response = await fetch(`${apiBaseUrl}/api/status`);
     const status = await response.json();
     $("#mode-pill").classList.add(status.mode);
     $("#mode-pill b").textContent = status.mode === "model" ? `Модель · ${status.model}` : "Демо-режим";
   } catch {
-    $("#mode-pill b").textContent = "Локальный режим";
+    $("#mode-pill").classList.add("demo");
+    $("#mode-pill b").textContent = isStaticDemo ? "Pages · резервный демо-режим" : "Локальный режим";
   }
 }
 
