@@ -1,5 +1,6 @@
 services:
   speech-api:
+    image: ${SPEECH_LAB_IMAGE:-speech-lab-backend:local}
     build:
       context: .
     container_name: speech-lab-api
