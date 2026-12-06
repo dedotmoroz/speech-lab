@@ -34,7 +34,7 @@ docker compose up -d --build
 
 В production Compose читает секреты из `/etc/speech-lab/speech-lab.env`. API доступен через отдельный TLS-прокси на `https://gate.godearth.org:8444`; основной порт `443` сервера остаётся за VPN.
 
-Push в `main` автоматически публикует фронтенд через GitHub Pages. Отдельный workflow собирает backend-образ, отправляет его в GitHub Container Registry и разворачивает точный образ по commit SHA на VPS. Серверный deploy-ключ ограничен единственной командой, а временный токен GHCR не сохраняется после скачивания образа.
+Push в `main` автоматически публикует папку `public` в ветку `gh-pages`, из которой работает GitHub Pages. Отдельный workflow собирает backend-образ, отправляет его в GitHub Container Registry и разворачивает точный образ по commit SHA на VPS. Серверный deploy-ключ ограничен единственной командой, а временный токен GHCR не сохраняется после скачивания образа.
 
 ## Что проверяет прототип
 
