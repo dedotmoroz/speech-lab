@@ -9,8 +9,27 @@ const customDurationRow = $("#custom-duration-row");
 const customDurationInput = $("#custom-duration");
 const audienceSelect = $("#audience");
 const customAudienceInput = $("#custom-audience");
+const themeToggle = $("#theme-toggle");
 let duration = 3;
 let currentSpeech = null;
+
+function applyTheme(theme, persist = false) {
+  const isLight = theme === "light";
+  document.documentElement.dataset.theme = isLight ? "light" : "dark";
+  themeToggle.setAttribute("aria-pressed", String(isLight));
+  themeToggle.setAttribute("aria-label", isLight ? "Включить тёмную тему" : "Включить светлую тему");
+  themeToggle.querySelector(".theme-icon").textContent = isLight ? "☾" : "☀";
+  themeToggle.querySelector(".theme-label").textContent = isLight ? "Тёмная" : "Светлая";
+  document.querySelector('meta[name="theme-color"]').content = isLight ? "#f4f2ec" : "#0c0f0e";
+  if (persist) {
+    try { localStorage.setItem("cicero-theme", isLight ? "light" : "dark"); } catch {}
+  }
+}
+
+applyTheme(document.documentElement.dataset.theme);
+themeToggle.addEventListener("click", () => {
+  applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
+});
 
 const exampleNote = `На встрече мы обсуждали проблему: после созвона решения остаются в автопротоколе, но редко доходят до людей, которые должны их поддержать. Автор тратит время, чтобы вручную превращать заметки в презентацию или сообщение руководителю.
 

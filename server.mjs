@@ -304,6 +304,6 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(port, host, () => {
-  console.log(`Речь доступна на http://${host}:${port}`);
+  console.log(`Cicero AI доступен на http://${host}:${port}`);
   console.log(apiKey ? `Режим модели: ${model} (${modelConfigSource === "environment" ? "окружение" : "локальный конфиг"})` : "Демо-режим: OPENAI_API_KEY не задан");
 });

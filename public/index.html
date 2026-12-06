@@ -3,9 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#131515" />
-    <title>Речь — из заметки в выступление</title>
-    <meta name="description" content="Лаборатория выступлений: аудитория, цель и регламент превращают заметку в сценарий." />
+    <meta name="theme-color" content="#0c0f0e" />
+    <title>Cicero AI — из заметки в выступление</title>
+    <meta name="description" content="Cicero AI превращает заметку в сценарий выступления под конкретную аудиторию, цель и регламент." />
+    <script>
+      try { document.documentElement.dataset.theme = localStorage.getItem("cicero-theme") || "dark"; }
+      catch { document.documentElement.dataset.theme = "dark"; }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;family=Prata&amp;display=swap" rel="stylesheet" />
@@ -13,18 +17,64 @@
   </head>
   <body>
     <header class="topbar">
-      <a class="brand" href="./" aria-label="Речь — на главную">
+      <a class="brand" href="./" aria-label="Cicero AI — на главную">
         <span class="brand-mark" aria-hidden="true"></span>
-        <span>Речь</span>
+        <span>Cicero AI</span>
       </a>
-      <div class="mode-pill" id="mode-pill"><span></span><b>Проверяем режим</b></div>
+      <div class="topbar-actions">
+        <button class="theme-toggle" type="button" id="theme-toggle" aria-label="Включить светлую тему" aria-pressed="false">
+          <span class="theme-icon" aria-hidden="true">☀</span>
+          <span class="theme-label">Светлая</span>
+        </button>
+        <div class="mode-pill" id="mode-pill"><span></span><b>Проверяем режим</b></div>
+      </div>
     </header>
 
     <main>
       <section class="hero">
         <p class="eyebrow">Лаборатория выступлений</p>
-        <h1>Не пересказывайте заметку.<br /><em>Добейтесь результата.</em></h1>
-        <p class="hero-copy">Один исходник — разные выступления. Настройте аудиторию, цель и время, а мы соберём сценарий, который можно сразу репетировать.</p>
+        <h1>Cicero AI</h1>
+        <h2>Записал. Выступил. Убедил.</h2>
+        <p class="hero-copy">Превращаем заметку в убедительное выступление. Настройте аудиторию, цель и время — Цицерон AI придумает сценарий, который поможет добиться результата.</p>
+        <a class="repo-link" href="https://github.com/dedotmoroz/speech-lab" target="_blank" rel="noreferrer">GitHub · dedotmoroz/speech-lab <span aria-hidden="true">↗</span></a>
+        <svg class="hero-orbits" viewBox="0 0 620 440" aria-hidden="true" focusable="false">
+          <defs>
+            <path id="quote-orbit-outer" d="M 400 34 A 176 176 0 1 1 399.9 34" />
+            <path id="quote-shadow-outer" d="M 400 44 A 166 166 0 1 1 399.9 44" />
+            <path id="quote-orbit-middle" d="M 400 67 A 143 143 0 1 1 399.9 67" />
+            <path id="quote-shadow-middle" d="M 400 77 A 133 133 0 1 1 399.9 77" />
+            <path id="quote-orbit-inner" d="M 400 100 A 110 110 0 1 1 399.9 100" />
+            <path id="quote-shadow-inner" d="M 400 110 A 100 100 0 1 1 399.9 110" />
+            <path id="quote-orbit-innermost" d="M 400 138 A 72 72 0 1 1 399.9 138" />
+            <path id="quote-shadow-innermost" d="M 400 148 A 62 62 0 1 1 399.9 148" />
+          </defs>
+          <g class="quote-orbit quote-orbit-outer">
+            <use href="#quote-shadow-outer" class="quote-orbit-shadow" />
+            <text class="quote-text-shadow"><textPath href="#quote-shadow-outer" textLength="970" lengthAdjust="spacing">CEDANT ARMA TOGAE • CONCEDAT LAUREA LINGUAE • CEDANT ARMA TOGAE • CONCEDAT LAUREA LINGUAE •</textPath></text>
+            <use href="#quote-orbit-outer" class="quote-orbit-line" />
+            <text><textPath href="#quote-orbit-outer" textLength="1030" lengthAdjust="spacing">CEDANT ARMA TOGAE • CONCEDAT LAUREA LINGUAE • CEDANT ARMA TOGAE • CONCEDAT LAUREA LINGUAE •</textPath></text>
+          </g>
+          <g class="quote-orbit quote-orbit-middle">
+            <use href="#quote-shadow-middle" class="quote-orbit-shadow" />
+            <text class="quote-text-shadow"><textPath href="#quote-shadow-middle" textLength="775" lengthAdjust="spacing">ΓΝΩΘΙ ΣΕΑΥΤΟΝ • ΓΝΩΘΙ ΣΕΑΥΤΟΝ • ΓΝΩΘΙ ΣΕΑΥΤΟΝ •</textPath></text>
+            <use href="#quote-orbit-middle" class="quote-orbit-line" />
+            <text><textPath href="#quote-orbit-middle" textLength="835" lengthAdjust="spacing">ΓΝΩΘΙ ΣΕΑΥΤΟΝ • ΓΝΩΘΙ ΣΕΑΥΤΟΝ • ΓΝΩΘΙ ΣΕΑΥΤΟΝ •</textPath></text>
+          </g>
+          <g class="quote-orbit quote-orbit-inner">
+            <use href="#quote-shadow-inner" class="quote-orbit-shadow" />
+            <text class="quote-text-shadow"><textPath href="#quote-shadow-inner" textLength="590" lengthAdjust="spacing">REM TENE • VERBA SEQUENTUR • REM TENE • VERBA SEQUENTUR •</textPath></text>
+            <use href="#quote-orbit-inner" class="quote-orbit-line" />
+            <text><textPath href="#quote-orbit-inner" textLength="650" lengthAdjust="spacing">REM TENE • VERBA SEQUENTUR • REM TENE • VERBA SEQUENTUR •</textPath></text>
+          </g>
+          <g class="quote-orbit quote-orbit-innermost">
+            <use href="#quote-shadow-innermost" class="quote-orbit-shadow" />
+            <text class="quote-text-shadow"><textPath href="#quote-shadow-innermost" textLength="360" lengthAdjust="spacing">ΜΗΔΕΝ ΑΓΑΝ • ΜΗΔΕΝ ΑΓΑΝ • ΜΗΔΕΝ ΑΓΑΝ •</textPath></text>
+            <use href="#quote-orbit-innermost" class="quote-orbit-line" />
+            <text><textPath href="#quote-orbit-innermost" textLength="420" lengthAdjust="spacing">ΜΗΔΕΝ ΑΓΑΝ • ΜΗΔΕΝ ΑΓΑΝ • ΜΗΔΕΝ ΑΓΑΝ •</textPath></text>
+          </g>
+          <circle class="quote-orbit-halo" cx="400" cy="210" r="18" />
+          <circle class="quote-orbit-center" cx="400" cy="210" r="4" />
+        </svg>
       </section>
 
       <section class="workspace" aria-label="Конструктор выступления">
