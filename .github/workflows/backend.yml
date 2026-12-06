@@ -83,3 +83,11 @@ jobs:
             -o IdentitiesOnly=yes \
             "$DEPLOY_USER@$DEPLOY_HOST" \
             "deploy $GITHUB_SHA $GITHUB_ACTOR"
+
+      - name: Verify public API from GitHub runner
+        run: |
+          status_json=$(curl --fail --silent --show-error \
+            --retry 5 --retry-delay 3 --max-time 30 \
+            -H 'Origin: https://dedotmoroz.github.io' \
+            https://gate.godearth.org:8444/api/status)
+          grep -q '"mode":"model"' <<<"$status_json"

@@ -30,6 +30,7 @@ jobs:
           site_dir="$RUNNER_TEMP/speech-lab-pages"
           mkdir -p "$site_dir"
           cp -R public/. "$site_dir/"
+          printf '{"revision":"%s"}\n' "$REVISION" > "$site_dir/build.json"
 
           auth_header=$(git config --local --get http.https://github.com/.extraheader)
           cd "$site_dir"
@@ -40,3 +41,18 @@ jobs:
           git commit -m "Publish frontend from $REVISION"
           git -c http.https://github.com/.extraheader="$auth_header" \
             push --force "https://github.com/$REPOSITORY.git" HEAD:gh-pages
+
+      - name: Verify published frontend revision
+        env:
+          REVISION: ${{ github.sha }}
+        run: |
+          for attempt in {1..30}; do
+            deployed=$(curl --fail --silent --max-time 15 \
+              "https://dedotmoroz.github.io/speech-lab/build.json?revision=$REVISION" || true)
+            if [[ "$deployed" == *"$REVISION"* ]]; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "GitHub Pages не опубликовал revision $REVISION за отведённое время" >&2
+          exit 1
