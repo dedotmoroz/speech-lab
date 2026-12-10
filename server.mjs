@@ -71,10 +71,14 @@ const allowedOrigins = new Set(
 );
 const rateLimitWindowMs = Number(process.env.RATE_LIMIT_WINDOW_MS || localEnv.RATE_LIMIT_WINDOW_MS || 60_000);
 const rateLimitMax = Number(process.env.RATE_LIMIT_MAX || localEnv.RATE_LIMIT_MAX || 10);
+const voiceCloneRateLimitMs = Number(
+  process.env.VOICE_CLONE_RATE_LIMIT_MS || localEnv.VOICE_CLONE_RATE_LIMIT_MS || 60 * 60_000
+);
 const maxConcurrentGenerations = Number(
   process.env.MAX_CONCURRENT_GENERATIONS || localEnv.MAX_CONCURRENT_GENERATIONS || 2
 );
 const requestBuckets = new Map();
+const voiceCloneBuckets = new Map();
 let activeGenerations = 0;
 let activeAudioGenerations = 0;
 let activeVoiceClones = 0;
@@ -123,6 +127,17 @@ function isRateLimited(req) {
   }
   bucket.count += 1;
   return bucket.count > rateLimitMax;
+}
+
+function voiceCloneRetryAfter(req) {
+  const now = Date.now();
+  const key = clientAddress(req);
+  const previous = voiceCloneBuckets.get(key);
+  if (!previous || now - previous >= voiceCloneRateLimitMs) {
+    voiceCloneBuckets.delete(key);
+    return 0;
+  }
+  return voiceCloneRateLimitMs - (now - previous);
 }
 
 async function readBody(req) {
@@ -493,6 +508,12 @@ const server = http.createServer(async (req, res) => {
       if (activeVoiceClones >= 1) {
         return json(res, 503, { error: "Другой голос уже создаётся. Повторите запрос через несколько секунд" });
       }
+      const retryAfterMs = voiceCloneRetryAfter(req);
+      if (retryAfterMs > 0) {
+        const retryAfterMinutes = Math.max(1, Math.ceil(retryAfterMs / 60_000));
+        res.setHeader("retry-after", String(Math.ceil(retryAfterMs / 1000)));
+        return json(res, 429, { error: `С одного устройства можно создавать один голос в час. Попробуйте через ${retryAfterMinutes} мин.` });
+      }
 
       const requestUrl = new URL(req.url, `http://${req.headers.host || "localhost"}`);
       const name = String(requestUrl.searchParams.get("name") || "").trim();
@@ -506,10 +527,16 @@ const server = http.createServer(async (req, res) => {
       const audio = await readBinaryBody(req);
       if (audio.length < 1_000) return json(res, 400, { error: "Запись пуста или слишком короткая" });
 
+      const cloneClient = clientAddress(req);
+      const reservation = Date.now();
+      voiceCloneBuckets.set(cloneClient, reservation);
       activeVoiceClones += 1;
       try {
         const result = await createElevenLabsVoice({ name, audio, mimeType });
         return json(res, 200, result);
+      } catch (error) {
+        if (voiceCloneBuckets.get(cloneClient) === reservation) voiceCloneBuckets.delete(cloneClient);
+        throw error;
       } finally {
         activeVoiceClones -= 1;
       }
