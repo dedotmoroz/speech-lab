@@ -32,6 +32,7 @@ rollback_env=$(mktemp "$runtime_dir/compose.env.rollback.XXXXXX")
 docker_config=$(mktemp -d "$runtime_dir/docker-config.XXXXXX")
 export DOCKER_CONFIG="$docker_config"
 deployed=0
+nginx_changed=0
 
 cleanup() {
   status=$?
@@ -44,6 +45,10 @@ cleanup() {
     chmod 600 "$rollback_env"
     docker compose --project-directory "$repo" --env-file "$rollback_env" \
       up -d --no-build --wait --wait-timeout 120 >/dev/null
+    if [[ $nginx_changed -eq 1 ]]; then
+      docker compose --project-directory "$repo" --env-file "$rollback_env" \
+        up -d --no-build --no-deps --force-recreate speech-edge >/dev/null
+    fi
     mv "$rollback_env" "$compose_env"
   fi
 
@@ -60,6 +65,9 @@ unset ghcr_token
 
 git -C "$repo" fetch --quiet origin main
 git -C "$repo" merge-base --is-ancestor "$commit" origin/main
+if ! git -C "$repo" diff --quiet "$previous_commit" "$commit" -- compose.yaml deploy/nginx.conf; then
+  nginx_changed=1
+fi
 git -C "$repo" reset --hard "$commit" >/dev/null
 deployed=1
 
@@ -71,6 +79,13 @@ docker compose --project-directory "$repo" --env-file "$candidate_env" config --
 docker compose --project-directory "$repo" --env-file "$candidate_env" pull speech-api
 docker compose --project-directory "$repo" --env-file "$candidate_env" \
   up -d --no-build --wait --wait-timeout 120
+
+if [[ $nginx_changed -eq 1 ]]; then
+  docker compose --project-directory "$repo" --env-file "$candidate_env" \
+    up -d --no-build --no-deps --force-recreate speech-edge
+  docker compose --project-directory "$repo" --env-file "$candidate_env" \
+    exec -T speech-edge nginx -t
+fi
 
 status_json=$(curl --fail --silent --show-error \
   --resolve gate.godearth.org:8444:127.0.0.1 \
