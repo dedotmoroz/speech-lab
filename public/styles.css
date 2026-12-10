@@ -236,7 +236,7 @@ fieldset { border: 0; padding: 0; margin: 22px 0 0; }
 .block-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 800; }
 .optional-chip { font-size: .62rem; color: var(--muted); background: #292e2c; padding: 3px 7px; border-radius: 100px; }
 .block-text { margin: 0; font-family: Georgia, serif; font-size: .94rem; line-height: 1.55; }
-.block-text mark { background: linear-gradient(transparent 35%, rgba(216,255,73,.34) 35%); color: inherit; font-weight: 700; }
+.block-text mark { background: none; color: inherit; font-weight: 700; }
 .direction { display: flex; gap: 7px; margin: 10px 0 0; color: var(--violet); font-size: .7rem; font-weight: 700; }
 .direction::before { content: "↳"; }
 .audio-studio { margin-top: 18px; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: rgba(170,156,255,.055); }
@@ -324,7 +324,6 @@ footer { max-width: 1440px; margin: 0 auto; padding: 0 42px 30px; display: flex;
 :root[data-theme="light"] .loader-orbit { border-color: #cccfc9; }
 :root[data-theme="light"] .warning-box { background: #fff1de; border-color: #f0d1a4; }
 :root[data-theme="light"] .optional-chip { background: #efefec; }
-:root[data-theme="light"] .block-text mark { background: linear-gradient(transparent 35%, rgba(216,255,73,.85) 35%); }
 :root[data-theme="light"] .audio-studio { background: rgba(115,100,220,.045); }
 :root[data-theme="light"] footer { color: #858b87; }
 
