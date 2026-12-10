@@ -35,7 +35,7 @@
         <p class="eyebrow">Лаборатория выступлений</p>
         <h1>Cicero AI</h1>
         <h2>Записал. Выступил. Убедил.</h2>
-        <p class="hero-copy">Превращаем заметку в убедительное выступление. Настройте аудиторию, цель и время — Цицерон AI придумает сценарий, который поможет добиться результата.</p>
+          <p class="hero-copy">Превращаем заметку в убедительное выступление вашим реальным голосом. Настройте аудиторию, цель и время — Цицерон AI придумает сценарий, который поможет добиться результата.</p>
         <a class="repo-link" href="https://github.com/dedotmoroz/speech-lab" target="_blank" rel="noreferrer">GitHub · dedotmoroz/speech-lab <span aria-hidden="true">↗</span></a>
         <svg class="hero-orbits" viewBox="0 0 620 440" aria-hidden="true" focusable="false">
           <defs>
@@ -160,7 +160,36 @@
             </div>
             <p class="step-label">Будущий сценарий</p>
             <h2>Здесь появится ваше выступление</h2>
-            <p>С временными блоками, ключевыми фразами и подсказками для спикера.</p>
+            <div class="empty-copy">
+              <p>С временными блоками, ключевыми фразами и подсказками для спикера.</p>
+              <p class="empty-audio-emphasis">А затем создайте аудиорепетицию своим голосом:</p>
+              <p>послушайте себя со стороны и почувствуйте, как речь прозвучит перед настоящей аудиторией.</p>
+            </div>
+            <div class="empty-audio-preview" aria-hidden="true">
+              <span class="empty-audio-play">▶</span>
+              <svg class="empty-wave" viewBox="0 0 240 44" preserveAspectRatio="none">
+                <g class="wave-played">
+                  <line x1="3" y1="18" x2="3" y2="26"></line><line x1="11" y1="13" x2="11" y2="31"></line>
+                  <line x1="19" y1="7" x2="19" y2="37"></line><line x1="27" y1="15" x2="27" y2="29"></line>
+                  <line x1="35" y1="10" x2="35" y2="34"></line><line x1="43" y1="17" x2="43" y2="27"></line>
+                </g>
+                <g>
+                  <line x1="51" y1="5" x2="51" y2="39"></line><line x1="59" y1="12" x2="59" y2="32"></line>
+                  <line x1="67" y1="18" x2="67" y2="26"></line><line x1="75" y1="9" x2="75" y2="35"></line>
+                  <line x1="83" y1="14" x2="83" y2="30"></line><line x1="91" y1="4" x2="91" y2="40"></line>
+                  <line x1="99" y1="11" x2="99" y2="33"></line><line x1="107" y1="17" x2="107" y2="27"></line>
+                  <line x1="115" y1="8" x2="115" y2="36"></line><line x1="123" y1="14" x2="123" y2="30"></line>
+                  <line x1="131" y1="19" x2="131" y2="25"></line><line x1="139" y1="11" x2="139" y2="33"></line>
+                  <line x1="147" y1="6" x2="147" y2="38"></line><line x1="155" y1="16" x2="155" y2="28"></line>
+                  <line x1="163" y1="10" x2="163" y2="34"></line><line x1="171" y1="18" x2="171" y2="26"></line>
+                  <line x1="179" y1="13" x2="179" y2="31"></line><line x1="187" y1="7" x2="187" y2="37"></line>
+                  <line x1="195" y1="15" x2="195" y2="29"></line><line x1="203" y1="10" x2="203" y2="34"></line>
+                  <line x1="211" y1="17" x2="211" y2="27"></line><line x1="219" y1="5" x2="219" y2="39"></line>
+                  <line x1="227" y1="13" x2="227" y2="31"></line><line x1="235" y1="18" x2="235" y2="26"></line>
+                </g>
+              </svg>
+              <span class="empty-audio-time">1:30</span>
+            </div>
           </div>
 
           <div class="loading-state hidden" id="loading-state">
@@ -187,6 +216,70 @@
               <p id="warning-text"></p>
             </div>
             <div class="timeline" id="timeline"></div>
+            <section class="audio-studio" aria-labelledby="audio-studio-title">
+              <div class="audio-studio-heading">
+                <div>
+                  <p class="step-label">Репетиция</p>
+                  <h3 id="audio-studio-title">Послушать выступление</h3>
+                </div>
+                <span class="audio-badge">AI-аудио</span>
+              </div>
+              <div class="audio-controls">
+                <label>
+                  <span>Голос</span>
+                  <select id="voice-select">
+                    <option value="">Загружаем голоса ElevenLabs…</option>
+                  </select>
+                </label>
+                <button class="audio-button" type="button" id="audio-button" disabled>
+                  <span aria-hidden="true">▶</span>
+                  <span class="audio-button-label">Озвучить</span>
+                </button>
+              </div>
+              <div class="audio-player hidden" id="audio-player">
+                <audio id="speech-audio" controls preload="metadata"></audio>
+                <div class="audio-meta">
+                  <span id="audio-duration">Определяем длительность…</span>
+                  <a id="audio-download" href="#" download="cicero-ai-speech.mp3">Скачать MP3</a>
+                </div>
+              </div>
+              <p class="audio-note" id="audio-note">Проверяем доступность ElevenLabs…</p>
+              <div class="voice-setup">
+                <button class="voice-setup-button" type="button" id="voice-setup-button" aria-expanded="false" aria-controls="voice-setup-panel">
+                  <span aria-hidden="true">＋</span>
+                  <span class="voice-setup-button-label">Задать свой голос</span>
+                  <span class="voice-setup-chevron" aria-hidden="true">⌄</span>
+                </button>
+                <div class="voice-setup-panel hidden" id="voice-setup-panel">
+                  <p id="voice-setup-description">Запишите чистый образец речи — Cicero AI передаст его в ElevenLabs и добавит новый голос в список.</p>
+                  <div class="voice-recorder hidden" id="voice-recorder">
+                    <label class="voice-name-field">
+                      <span>Название голоса</span>
+                      <input type="text" id="voice-name" value="Мой голос" maxlength="50" autocomplete="off">
+                    </label>
+                    <div class="voice-reading-card">
+                      <span>Текст для записи · около минуты</span>
+                      <p>Добрый день. Я записываю этот образец, чтобы услышать своё будущее выступление со стороны. Иногда одна и та же мысль звучит совершенно по-разному: спокойно или энергично, уверенно или с сомнением. Хорошая речь начинается с ясной идеи, продолжается точными аргументами и заканчивается понятным следующим шагом. Сегодня я говорю в привычном темпе, делаю естественные паузы и стараюсь не спешить. Представьте, что перед нами настоящая аудитория. Что она должна понять, почувствовать и запомнить? Моя задача — не просто произнести подготовленный текст, а убедительно донести главную мысль. Теперь этот голос поможет мне заранее проверить темп, интонацию и общее звучание выступления.</p>
+                    </div>
+                    <div class="voice-recording-controls">
+                      <button type="button" id="record-voice-button"><span aria-hidden="true">●</span><span class="record-label">Начать запись</span></button>
+                      <span class="voice-recording-time" id="voice-recording-time">0:00 / 2:00</span>
+                    </div>
+                    <p class="voice-recording-status" id="voice-recording-status">Для хорошего клона запишите 1–2 минуты в тихом помещении. Минимум — 10 секунд.</p>
+                    <audio class="voice-sample-audio hidden" id="voice-sample-audio" controls preload="metadata"></audio>
+                    <label class="voice-consent">
+                      <input type="checkbox" id="voice-consent">
+                      <span>Это мой голос, и я разрешаю создать его AI-клон в ElevenLabs для озвучивания выступлений.</span>
+                    </label>
+                    <button class="create-voice-button" type="button" id="create-voice-button" disabled>Создать мой голос</button>
+                  </div>
+                  <div class="voice-setup-actions">
+                    <a href="https://elevenlabs.io/app/voice-lab" target="_blank" rel="noreferrer">Создать в Voice Lab <span aria-hidden="true">↗</span></a>
+                    <button type="button" id="refresh-voices-button">Обновить голоса</button>
+                  </div>
+                </div>
+              </div>
+            </section>
             <div class="result-actions">
               <button class="secondary-button" type="button" id="shorten-button">Сжать до 90 секунд</button>
               <button class="ghost-button" type="button" id="restart-button">Изменить настройки</button>

@@ -12,6 +12,16 @@ const customAudienceInput = $("#custom-audience");
 const themeToggle = $("#theme-toggle");
 let duration = 3;
 let currentSpeech = null;
+let currentAudioUrl = null;
+let audioCapabilities = { enabled: false, provider: null, model: null };
+let voiceRecorder = null;
+let voiceStream = null;
+let voiceChunks = [];
+let voiceRecordingStartedAt = 0;
+let voiceRecordingTimer = null;
+let voiceSampleBlob = null;
+let voiceSampleUrl = null;
+let voiceSampleSeconds = 0;
 
 function applyTheme(theme, persist = false) {
   const isLight = theme === "light";
@@ -118,7 +128,19 @@ function countWords(speech) {
   return speech.sections.reduce((sum, section) => sum + section.text.trim().split(/\s+/).length, 0);
 }
 
+function clearAudio() {
+  const player = $("#speech-audio");
+  player.pause();
+  player.removeAttribute("src");
+  player.load();
+  $("#audio-player").classList.add("hidden");
+  $("#audio-duration").textContent = "Определяем длительность…";
+  if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
+  currentAudioUrl = null;
+}
+
 function renderSpeech(speech, mode) {
+  clearAudio();
   currentSpeech = speech;
   $("#empty-state").classList.add("hidden");
   $("#loading-state").classList.add("hidden");
@@ -180,15 +202,214 @@ async function requestSpeech(input) {
   return { mode: result.mode, speech: result.speech || buildDemoSpeech(input) };
 }
 
+async function requestAudio() {
+  const response = await fetch(`${apiBaseUrl}/api/speak`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      speech: {
+        title: currentSpeech.title,
+        sections: currentSpeech.sections.map(({ text }) => ({ text }))
+      },
+      voiceId: $("#voice-select").value,
+      tone: getInput().tone
+    })
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    throw new Error(result.error || "Не удалось создать аудио");
+  }
+  return response.blob();
+}
+
+function voiceCaption(voice) {
+  const parts = [voice.gender, voice.accent].filter(Boolean);
+  return parts.length ? `${voice.name} · ${parts.join(", ")}` : voice.name;
+}
+
+async function loadVoices(preferredVoiceId = "") {
+  const select = $("#voice-select");
+  const response = await fetch(`${apiBaseUrl}/api/voices`);
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Не удалось загрузить голоса");
+
+  const personal = result.voices.filter((voice) => voice.personal);
+  const standard = result.voices.filter((voice) => !voice.personal).slice(0, 12);
+  select.replaceChildren();
+
+  if (personal.length) {
+    const group = document.createElement("optgroup");
+    group.label = "Мои голоса";
+    personal.forEach((voice) => group.append(new Option(voiceCaption(voice), voice.id)));
+    select.append(group);
+  }
+  if (standard.length) {
+    const group = document.createElement("optgroup");
+    group.label = "Стандартные голоса";
+    standard.forEach((voice) => group.append(new Option(voiceCaption(voice), voice.id)));
+    select.append(group);
+  }
+  if (preferredVoiceId && [...select.options].some((option) => option.value === preferredVoiceId)) {
+    select.value = preferredVoiceId;
+  }
+
+  $("#audio-note").textContent = personal.length
+    ? "Выбранный голос прочитает только текст выступления — без таймкодов и ремарок. Аудио создано ИИ."
+    : "Клон голоса автора ещё не создан. Пока можно проверить функцию на стандартном голосе ElevenLabs.";
+  $("#audio-button").disabled = !select.value;
+  return personal.length;
+}
+
+function configureVoiceCloning() {
+  const supported = Boolean(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+  const enabled = Boolean(audioCapabilities.voiceCloningEnabled && supported);
+  $("#voice-recorder").classList.toggle("hidden", !enabled);
+  if (!audioCapabilities.voiceCloningEnabled) {
+    $("#voice-setup-description").textContent = "Создание голоса в этом окне отключено на сервере. Можно создать клон в ElevenLabs и затем обновить список.";
+  } else if (!supported) {
+    $("#voice-setup-description").textContent = "Этот браузер не поддерживает запись с микрофона. Создайте голос в ElevenLabs и затем обновите список.";
+  }
+}
+
+function setVoiceSetupOpen(isOpen) {
+  $("#voice-setup-panel").classList.toggle("hidden", !isOpen);
+  $("#voice-setup-button").setAttribute("aria-expanded", String(isOpen));
+  $("#voice-setup-button .voice-setup-button-label").textContent = isOpen
+    ? "Скрыть настройку голоса"
+    : "Задать свой голос";
+}
+
 async function checkMode() {
   try {
     const response = await fetch(`${apiBaseUrl}/api/status`);
     const status = await response.json();
+    audioCapabilities = status.audio || audioCapabilities;
+    configureVoiceCloning();
     $("#mode-pill").classList.add(status.mode);
     $("#mode-pill b").textContent = status.mode === "model" ? `Модель · ${status.model}` : "Демо-режим";
+    if (audioCapabilities.enabled) await loadVoices();
+    else $("#audio-note").textContent = "Добавьте ELEVENLABS_API_KEY, чтобы включить озвучивание.";
   } catch {
     $("#mode-pill").classList.add("demo");
     $("#mode-pill b").textContent = isStaticDemo ? "Pages · резервный демо-режим" : "Локальный режим";
+    $("#audio-note").textContent = "Озвучивание сейчас недоступно.";
+    configureVoiceCloning();
+  }
+}
+
+function preferredRecordingMimeType() {
+  const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+  return candidates.find((type) => MediaRecorder.isTypeSupported(type)) || "";
+}
+
+function stopVoiceStream() {
+  voiceStream?.getTracks().forEach((track) => track.stop());
+  voiceStream = null;
+}
+
+function updateVoiceCloneButton() {
+  const hasName = $("#voice-name").value.trim().length >= 2;
+  const hasConsent = $("#voice-consent").checked;
+  const longEnough = voiceSampleBlob && voiceSampleSeconds >= 10;
+  const isRecording = voiceRecorder?.state === "recording";
+  $("#create-voice-button").disabled = !(hasName && hasConsent && longEnough) || isRecording;
+}
+
+function updateVoiceRecordingTimer() {
+  const elapsed = Math.min(120, Math.floor((Date.now() - voiceRecordingStartedAt) / 1000));
+  $("#voice-recording-time").textContent = `${formatTime(elapsed)} / 2:00`;
+  if (elapsed >= 120 && voiceRecorder?.state === "recording") voiceRecorder.stop();
+}
+
+function clearVoiceSample() {
+  if (voiceSampleUrl) URL.revokeObjectURL(voiceSampleUrl);
+  voiceSampleUrl = null;
+  voiceSampleBlob = null;
+  voiceSampleSeconds = 0;
+  const player = $("#voice-sample-audio");
+  player.pause();
+  player.removeAttribute("src");
+  player.load();
+  player.classList.add("hidden");
+  updateVoiceCloneButton();
+}
+
+async function startVoiceRecording() {
+  if (!audioCapabilities.voiceCloningEnabled) return showToast("Создание голосов отключено на этом сервере");
+  clearVoiceSample();
+  try {
+    voiceStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+    const mimeType = preferredRecordingMimeType();
+    voiceRecorder = mimeType ? new MediaRecorder(voiceStream, { mimeType }) : new MediaRecorder(voiceStream);
+    voiceChunks = [];
+    voiceRecordingStartedAt = Date.now();
+    voiceRecorder.addEventListener("dataavailable", (event) => {
+      if (event.data.size > 0) voiceChunks.push(event.data);
+    });
+    voiceRecorder.addEventListener("stop", () => {
+      clearInterval(voiceRecordingTimer);
+      voiceRecordingTimer = null;
+      voiceSampleSeconds = Math.max(1, Math.round((Date.now() - voiceRecordingStartedAt) / 1000));
+      voiceSampleBlob = new Blob(voiceChunks, { type: voiceRecorder.mimeType || mimeType || "audio/webm" });
+      voiceSampleUrl = URL.createObjectURL(voiceSampleBlob);
+      $("#voice-sample-audio").src = voiceSampleUrl;
+      $("#voice-sample-audio").classList.remove("hidden");
+      $("#record-voice-button").classList.remove("recording");
+      $("#record-voice-button .record-label").textContent = "Записать заново";
+      $("#voice-recording-status").textContent = voiceSampleSeconds < 10
+        ? `Запись длится ${formatTime(voiceSampleSeconds)} — нужно не меньше 10 секунд.`
+        : `Образец готов: ${formatTime(voiceSampleSeconds)}. Прослушайте его перед отправкой.`;
+      stopVoiceStream();
+      updateVoiceCloneButton();
+    }, { once: true });
+    voiceRecorder.start(250);
+    $("#record-voice-button").classList.add("recording");
+    $("#record-voice-button .record-label").textContent = "Остановить запись";
+    $("#voice-recording-status").textContent = "Идёт запись. Говорите естественно, без музыки и посторонних голосов.";
+    updateVoiceRecordingTimer();
+    voiceRecordingTimer = setInterval(updateVoiceRecordingTimer, 250);
+    updateVoiceCloneButton();
+  } catch (error) {
+    stopVoiceStream();
+    $("#voice-recording-status").textContent = "Не удалось получить доступ к микрофону. Разрешите его в настройках браузера и повторите попытку.";
+    showToast("Микрофон недоступен");
+    console.error(error);
+  }
+}
+
+async function createVoiceClone() {
+  if (!voiceSampleBlob || voiceSampleSeconds < 10 || !$("#voice-consent").checked) return;
+  const button = $("#create-voice-button");
+  const name = $("#voice-name").value.trim();
+  button.disabled = true;
+  button.textContent = "Создаём голос…";
+  $("#voice-recording-status").textContent = "Передаём образец в ElevenLabs. Это может занять несколько секунд…";
+  try {
+    const response = await fetch(`${apiBaseUrl}/api/voices/clone?name=${encodeURIComponent(name)}`, {
+      method: "POST",
+      headers: {
+        "content-type": voiceSampleBlob.type || "audio/webm",
+        "x-voice-consent": "true"
+      },
+      body: voiceSampleBlob
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Не удалось создать голос");
+    await loadVoices(result.voiceId);
+    $("#voice-recording-status").textContent = result.requiresVerification
+      ? "Голос добавлен, но ElevenLabs запросил дополнительную проверку. Завершите её в Voice Lab."
+      : `Голос «${name}» создан и выбран для озвучивания.`;
+    $("#audio-note").textContent = `Выбран личный голос «${name}». Аудио создано ИИ.`;
+    showToast(result.requiresVerification ? "Нужна проверка в ElevenLabs" : "Свой голос создан и выбран");
+  } catch (error) {
+    $("#voice-recording-status").textContent = error.message || "Не удалось создать голос";
+    showToast(error.message || "Не удалось создать голос");
+    console.error(error);
+  } finally {
+    button.textContent = "Создать мой голос";
+    updateVoiceCloneButton();
   }
 }
 
@@ -288,6 +509,83 @@ $("#copy-button").addEventListener("click", async () => {
   const text = [currentSpeech.title, currentSpeech.thesis, ...currentSpeech.sections.map((section) => `${formatTime(section.start)}–${formatTime(section.end)} · ${section.label}\n${section.text}\n[${section.direction}]`)].join("\n\n");
   await navigator.clipboard.writeText(text);
   showToast("Сценарий скопирован");
+});
+
+$("#audio-button").addEventListener("click", async () => {
+  if (!currentSpeech || !audioCapabilities.enabled) return;
+  const button = $("#audio-button");
+  const label = button.querySelector(".audio-button-label");
+  clearAudio();
+  button.disabled = true;
+  label.textContent = "Озвучиваем…";
+  try {
+    const blob = await requestAudio();
+    currentAudioUrl = URL.createObjectURL(blob);
+    $("#speech-audio").src = currentAudioUrl;
+    $("#audio-download").href = currentAudioUrl;
+    $("#audio-player").classList.remove("hidden");
+    $("#speech-audio").load();
+    showToast("Аудио готово — можно репетировать");
+  } catch (error) {
+    showToast(error.message || "Не удалось создать аудио");
+    console.error(error);
+  } finally {
+    button.disabled = !audioCapabilities.enabled;
+    label.textContent = "Озвучить";
+  }
+});
+
+$("#speech-audio").addEventListener("loadedmetadata", () => {
+  const seconds = Math.round($("#speech-audio").duration);
+  $("#audio-duration").textContent = Number.isFinite(seconds)
+    ? `Фактическая длительность · ${formatTime(seconds)}`
+    : "Аудиозапись готова";
+});
+
+$("#voice-select").addEventListener("change", () => {
+  $("#audio-button").disabled = !audioCapabilities.enabled || !$("#voice-select").value;
+  clearAudio();
+});
+
+$("#voice-setup-button").addEventListener("click", () => {
+  setVoiceSetupOpen($("#voice-setup-panel").classList.contains("hidden"));
+});
+
+$("#record-voice-button").addEventListener("click", () => {
+  if (voiceRecorder?.state === "recording") voiceRecorder.stop();
+  else startVoiceRecording();
+});
+
+$("#voice-name").addEventListener("input", updateVoiceCloneButton);
+$("#voice-consent").addEventListener("change", updateVoiceCloneButton);
+$("#create-voice-button").addEventListener("click", createVoiceClone);
+
+$("#refresh-voices-button").addEventListener("click", async () => {
+  const button = $("#refresh-voices-button");
+  button.disabled = true;
+  button.textContent = "Обновляем…";
+  try {
+    const personalCount = await loadVoices();
+    if (personalCount > 0) {
+      setVoiceSetupOpen(false);
+      showToast("Свой голос найден и выбран");
+    } else {
+      showToast("Личный голос пока не найден");
+    }
+  } catch (error) {
+    showToast(error.message || "Не удалось обновить голоса");
+    console.error(error);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Обновить голоса";
+  }
+});
+
+window.addEventListener("beforeunload", () => {
+  if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
+  if (voiceSampleUrl) URL.revokeObjectURL(voiceSampleUrl);
+  if (voiceRecorder?.state === "recording") voiceRecorder.stop();
+  stopVoiceStream();
 });
 
 checkMode();
