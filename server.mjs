@@ -72,7 +72,7 @@ const allowedOrigins = new Set(
 const rateLimitWindowMs = Number(process.env.RATE_LIMIT_WINDOW_MS || localEnv.RATE_LIMIT_WINDOW_MS || 60_000);
 const rateLimitMax = Number(process.env.RATE_LIMIT_MAX || localEnv.RATE_LIMIT_MAX || 10);
 const voiceCloneRateLimitMs = Number(
-  process.env.VOICE_CLONE_RATE_LIMIT_MS || localEnv.VOICE_CLONE_RATE_LIMIT_MS || 60 * 60_000
+  process.env.VOICE_CLONE_RATE_LIMIT_MS || localEnv.VOICE_CLONE_RATE_LIMIT_MS || 10 * 60_000
 );
 const maxConcurrentGenerations = Number(
   process.env.MAX_CONCURRENT_GENERATIONS || localEnv.MAX_CONCURRENT_GENERATIONS || 2
@@ -511,8 +511,9 @@ const server = http.createServer(async (req, res) => {
       const retryAfterMs = voiceCloneRetryAfter(req);
       if (retryAfterMs > 0) {
         const retryAfterMinutes = Math.max(1, Math.ceil(retryAfterMs / 60_000));
+        const intervalMinutes = Math.max(1, Math.round(voiceCloneRateLimitMs / 60_000));
         res.setHeader("retry-after", String(Math.ceil(retryAfterMs / 1000)));
-        return json(res, 429, { error: `С одного устройства можно создавать один голос в час. Попробуйте через ${retryAfterMinutes} мин.` });
+        return json(res, 429, { error: `С одного устройства можно создавать один голос раз в ${intervalMinutes} мин. Попробуйте через ${retryAfterMinutes} мин.` });
       }
 
       const requestUrl = new URL(req.url, `http://${req.headers.host || "localhost"}`);
