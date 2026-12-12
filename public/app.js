@@ -12,6 +12,8 @@ const customAudienceInput = $("#custom-audience");
 const themeToggle = $("#theme-toggle");
 let duration = 3;
 let currentSpeech = null;
+let currentSpeechMode = "model";
+let isEditingSpeech = false;
 let currentAudioUrl = null;
 let audioCapabilities = { enabled: false, provider: null, model: null };
 let voiceRecorder = null;
@@ -139,18 +141,29 @@ function clearAudio() {
   currentAudioUrl = null;
 }
 
+function updateAudioButtonState() {
+  $("#audio-button").disabled = isEditingSpeech || !audioCapabilities.enabled || !$("#voice-select").value;
+}
+
 function renderSpeech(speech, mode) {
   clearAudio();
   currentSpeech = speech;
+  currentSpeechMode = mode;
+  isEditingSpeech = false;
   $("#empty-state").classList.add("hidden");
   $("#loading-state").classList.add("hidden");
   $("#result").classList.remove("hidden");
+  $("#result").classList.remove("speech-editing");
+  $("#edit-speech-button").textContent = "Редактировать речь";
+  $("#cancel-speech-edit-button").classList.add("hidden");
+  $("#copy-button").disabled = false;
   $("#result-mode").textContent = mode === "model" ? "Сценарий модели" : "Демо-сценарий";
   $("#result-title").textContent = speech.title;
   $("#result-thesis").textContent = speech.thesis;
   $("#result-time").textContent = formatTime(speech.estimatedSeconds);
   $("#result-words").textContent = countWords(speech);
   $("#shorten-button").classList.toggle("hidden", speech.estimatedSeconds <= 90);
+  $("#shorten-button").disabled = false;
 
   const warnings = (speech.warnings || []).filter(Boolean);
   $("#warning-box").classList.toggle("hidden", !warnings.length);
@@ -170,7 +183,59 @@ function renderSpeech(speech, mode) {
     </article>
   `).join("");
 
+  updateAudioButtonState();
+
   if (window.innerWidth < 901) $("#preview-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function startSpeechEditing() {
+  if (!currentSpeech || isEditingSpeech) return;
+  clearAudio();
+  isEditingSpeech = true;
+  $("#result").classList.add("speech-editing");
+  $("#edit-speech-button").textContent = "Сохранить правки";
+  $("#cancel-speech-edit-button").classList.remove("hidden");
+  $("#copy-button").disabled = true;
+  $("#shorten-button").disabled = true;
+
+  document.querySelectorAll(".speech-block").forEach((block, index) => {
+    const section = currentSpeech.sections[index];
+    const text = block.querySelector(".block-text");
+    const editor = document.createElement("textarea");
+    editor.className = "block-editor";
+    editor.value = section.text;
+    editor.setAttribute("aria-label", `Текст блока «${section.label}»`);
+    text.replaceWith(editor);
+  });
+
+  updateAudioButtonState();
+  document.querySelector(".block-editor")?.focus();
+}
+
+function saveSpeechEdits() {
+  const editors = [...document.querySelectorAll(".block-editor")];
+  const texts = editors.map((editor) => editor.value.trim());
+  const emptyIndex = texts.findIndex((text) => !text);
+  if (emptyIndex >= 0) {
+    showToast("Текст блока не может быть пустым");
+    editors[emptyIndex].focus();
+    return;
+  }
+
+  texts.forEach((text, index) => {
+    const section = currentSpeech.sections[index];
+    section.text = text;
+    if (section.keyPhrase && !text.toLowerCase().includes(section.keyPhrase.toLowerCase())) section.keyPhrase = "";
+  });
+
+  renderSpeech(currentSpeech, currentSpeechMode);
+  showToast("Правки сохранены — можно озвучивать");
+}
+
+function cancelSpeechEditing() {
+  if (!isEditingSpeech) return;
+  renderSpeech(currentSpeech, currentSpeechMode);
+  showToast("Изменения отменены");
 }
 
 function getInput() {
@@ -256,7 +321,7 @@ async function loadVoices(preferredVoiceId = "") {
   $("#audio-note").textContent = personal.length
     ? "Выбранный голос прочитает только текст выступления — без таймкодов и ремарок. Аудио создано ИИ."
     : "Клон голоса автора ещё не создан. Пока можно проверить функцию на стандартном голосе ElevenLabs.";
-  $("#audio-button").disabled = !select.value;
+  updateAudioButtonState();
   return personal.length;
 }
 
@@ -511,8 +576,15 @@ $("#copy-button").addEventListener("click", async () => {
   showToast("Сценарий скопирован");
 });
 
+$("#edit-speech-button").addEventListener("click", () => {
+  if (isEditingSpeech) saveSpeechEdits();
+  else startSpeechEditing();
+});
+
+$("#cancel-speech-edit-button").addEventListener("click", cancelSpeechEditing);
+
 $("#audio-button").addEventListener("click", async () => {
-  if (!currentSpeech || !audioCapabilities.enabled) return;
+  if (!currentSpeech || !audioCapabilities.enabled || isEditingSpeech) return;
   const button = $("#audio-button");
   const label = button.querySelector(".audio-button-label");
   clearAudio();
@@ -530,7 +602,7 @@ $("#audio-button").addEventListener("click", async () => {
     showToast(error.message || "Не удалось создать аудио");
     console.error(error);
   } finally {
-    button.disabled = !audioCapabilities.enabled;
+    updateAudioButtonState();
     label.textContent = "Озвучить";
   }
 });
@@ -543,7 +615,7 @@ $("#speech-audio").addEventListener("loadedmetadata", () => {
 });
 
 $("#voice-select").addEventListener("change", () => {
-  $("#audio-button").disabled = !audioCapabilities.enabled || !$("#voice-select").value;
+  updateAudioButtonState();
   clearAudio();
 });
 

@@ -215,9 +215,16 @@ fieldset { border: 0; padding: 0; margin: 22px 0 0; }
 
 .result { max-width: 760px; margin: 0 auto; }
 .result-topline { display: flex; justify-content: space-between; align-items: center; }
+.result-topline-actions { display: flex; align-items: center; gap: 8px; }
 .result-mode { display: inline-flex; border-radius: 100px; padding: 6px 10px; background: var(--soft-violet); color: var(--violet); font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 800; }
 .icon-button { width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-raised); cursor: pointer; display: grid; place-items: center; }
+.icon-button:disabled { opacity: .45; cursor: not-allowed; }
 .icon-button svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.speech-edit-button, .speech-edit-cancel { min-height: 38px; border-radius: 10px; padding: 0 12px; font: inherit; font-size: .68rem; font-weight: 800; cursor: pointer; }
+.speech-edit-button { border: 1px solid rgba(170,156,255,.42); background: rgba(170,156,255,.1); color: var(--violet); }
+.speech-edit-button:hover { border-color: rgba(170,156,255,.72); background: rgba(170,156,255,.16); }
+.speech-edit-cancel { border: 1px solid var(--line); background: transparent; color: var(--muted); }
+.speech-edit-cancel:hover { color: var(--ink); border-color: var(--muted); }
 .result > h2 { margin: 20px 0 8px; font-family: "Prata", Georgia, serif; font-size: clamp(1.8rem, 3vw, 2.5rem); font-weight: 400; line-height: 1.16; }
 .thesis { margin: 0; font-size: .94rem; line-height: 1.6; color: var(--muted); }
 .result-stats { display: flex; gap: 22px; margin: 18px 0 24px; color: var(--muted); font-size: .75rem; }
@@ -225,6 +232,7 @@ fieldset { border: 0; padding: 0; margin: 22px 0 0; }
 .warning-box { display: flex; align-items: flex-start; gap: 10px; background: #2b2216; border: 1px solid #604825; padding: 12px 14px; border-radius: 12px; margin-bottom: 16px; }
 .warning-box > span { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #efad4c; color: #18120a; font-size: .72rem; font-weight: 800; flex: none; }
 .warning-box p { margin: 0; font-size: .78rem; line-height: 1.45; }
+.speech-edit-toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin: 0 0 14px; }
 
 .timeline { display: flex; flex-direction: column; gap: 10px; }
 .speech-block { display: grid; grid-template-columns: 58px 1fr; background: var(--surface-raised); border: 1px solid var(--line); border-radius: 15px; overflow: hidden; transition: opacity .25s, transform .25s; }
@@ -237,6 +245,10 @@ fieldset { border: 0; padding: 0; margin: 22px 0 0; }
 .optional-chip { font-size: .62rem; color: var(--muted); background: #292e2c; padding: 3px 7px; border-radius: 100px; }
 .block-text { margin: 0; font-family: Georgia, serif; font-size: .94rem; line-height: 1.55; }
 .block-text mark { background: none; color: inherit; font-weight: 700; }
+.block-editor { width: 100%; min-height: 112px; resize: vertical; border: 1px solid rgba(170,156,255,.48); border-radius: 11px; padding: 12px 13px; background: var(--surface-soft); color: var(--ink); font-family: Georgia, serif; font-size: .94rem; line-height: 1.55; }
+.block-editor:focus { outline: 0; border-color: var(--violet); box-shadow: 0 0 0 3px rgba(170,156,255,.12); }
+.result.speech-editing .speech-block { border-color: rgba(170,156,255,.3); }
+.result.speech-editing .audio-studio { opacity: .66; }
 .direction { display: flex; gap: 7px; margin: 10px 0 0; color: var(--violet); font-size: .7rem; font-weight: 700; }
 .direction::before { content: "↳"; }
 .audio-studio { margin-top: 18px; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: rgba(170,156,255,.055); }
@@ -348,6 +360,10 @@ footer { max-width: 1440px; margin: 0 auto; padding: 0 42px 30px; display: flex;
   .segments { grid-template-columns: repeat(2, 1fr); }
   .segments button:last-child { grid-column: 1 / -1; }
   .result-actions { align-items: stretch; flex-direction: column; }
+  .result-topline { align-items: flex-start; gap: 10px; }
+  .result-topline-actions { justify-content: flex-end; flex-wrap: wrap; }
+  .speech-edit-toolbar { align-items: stretch; flex-direction: column; }
+  .speech-edit-toolbar button { width: 100%; }
   .audio-controls { grid-template-columns: 1fr; }
   .audio-button { width: 100%; }
   .voice-setup-button { width: 100%; justify-content: center; }

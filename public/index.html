@@ -201,9 +201,11 @@
           <div class="result hidden" id="result">
             <div class="result-topline">
               <div class="result-mode" id="result-mode">Демо-сценарий</div>
-              <button class="icon-button" id="copy-button" type="button" aria-label="Скопировать сценарий" title="Скопировать сценарий">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="11" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg>
-              </button>
+              <div class="result-topline-actions">
+                <button class="icon-button" id="copy-button" type="button" aria-label="Скопировать сценарий" title="Скопировать сценарий">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="11" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg>
+                </button>
+              </div>
             </div>
             <h2 id="result-title"></h2>
             <p class="thesis" id="result-thesis"></p>
@@ -214,6 +216,10 @@
             <div class="warning-box hidden" id="warning-box">
               <span aria-hidden="true">!</span>
               <p id="warning-text"></p>
+            </div>
+            <div class="speech-edit-toolbar">
+              <button class="speech-edit-button" id="edit-speech-button" type="button">Редактировать речь</button>
+              <button class="speech-edit-cancel hidden" id="cancel-speech-edit-button" type="button">Отменить</button>
             </div>
             <div class="timeline" id="timeline"></div>
             <section class="audio-studio" aria-labelledby="audio-studio-title">
